@@ -26,6 +26,8 @@ This docker-compose configuration provides a fully functional Discourse forum th
    **Required changes:**
    - `DISCOURSE_HOSTNAME`: Your domain name (e.g., `forum.example.com` or `localhost` for testing)
    - `DISCOURSE_DEVELOPER_EMAILS`: Your admin email address
+   - `DISCOURSE_HTTP_PORT`: HTTP port (default: 8080, change if needed)
+   - `DISCOURSE_HTTPS_PORT`: HTTPS port (default: 8443, change if needed)
    - SMTP settings (required for email functionality)
 
 3. **Start Discourse:**
@@ -39,7 +41,7 @@ This docker-compose configuration provides a fully functional Discourse forum th
    ```
 
 5. **Access your forum:**
-   - Open your browser to `http://localhost` (or your configured hostname)
+   - Open your browser to `http://localhost:8080` (or your configured port)
    - Complete the initial setup wizard
    - Create your admin account
 
@@ -57,6 +59,34 @@ All configuration is done through the `.env` file:
 
 - **DISCOURSE_DEVELOPER_EMAILS**: Comma-separated list of admin emails
   - Example: `admin@example.com,moderator@example.com`
+
+#### Port Configuration
+
+- **DISCOURSE_HTTP_PORT**: HTTP port (default: 8080)
+  - Change this if port 8080 is already in use
+  - Set to 80 for standard HTTP (if available)
+  
+- **DISCOURSE_HTTPS_PORT**: HTTPS port (default: 8443)
+  - Change this if port 8443 is already in use
+  - Set to 443 for standard HTTPS (if available)
+
+**Example configurations:**
+```bash
+# Default (non-standard ports to avoid conflicts)
+DISCOURSE_HTTP_PORT=8080
+DISCOURSE_HTTPS_PORT=8443
+# Access at: http://localhost:8080
+
+# Custom ports
+DISCOURSE_HTTP_PORT=9090
+DISCOURSE_HTTPS_PORT=9443
+# Access at: http://localhost:9090
+
+# Standard ports (if available)
+DISCOURSE_HTTP_PORT=80
+DISCOURSE_HTTPS_PORT=443
+# Access at: http://localhost
+```
 
 #### SMTP Configuration (Required for Email)
 

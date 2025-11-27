@@ -5,18 +5,42 @@
 The initialization script has been updated to fix the slow startup issue. Follow these steps:
 
 ```bash
-# 1. Stop and remove the current containers
-docker compose down
+# 1. Copy and configure environment
+cp .env.example .env
+nano .env  # Edit configuration (see below)
 
-# 2. Start fresh
+# 2. Start Discourse
 docker compose up -d
 
 # 3. Monitor the startup (first time takes 10-15 minutes)
 docker compose logs -f discourse
 
 # 4. Once you see "Starting Discourse application..." and "Puma starting", 
-#    wait about 30 seconds then access http://localhost
+#    wait about 30 seconds then access http://localhost:8080
 ```
+
+## Port Configuration
+
+By default, Discourse runs on ports **8080** (HTTP) and **8443** (HTTPS) to avoid conflicts with other services.
+
+To change the ports, edit your `.env` file:
+```bash
+# Use different ports if needed
+DISCOURSE_HTTP_PORT=9090
+DISCOURSE_HTTPS_PORT=9443
+```
+
+Then access Discourse at: `http://localhost:9090`
+
+### Using Standard Ports (80/443)
+
+If you want to use standard ports and they're available:
+```bash
+DISCOURSE_HTTP_PORT=80
+DISCOURSE_HTTPS_PORT=443
+```
+
+Then access at: `http://localhost`
 
 ## What to Expect
 
@@ -32,8 +56,8 @@ Look for these messages in the logs:
 ```
 Starting Nginx...
 Starting Discourse application...
-Puma starting in single mode...
-* Listening on http://0.0.0.0:3000
+Puma starting in cluster mode...
+* Listening on unix:///home/discourse/discourse/tmp/sockets/puma.sock
 ```
 
 ## Troubleshooting
@@ -57,12 +81,12 @@ docker compose up -d
 ### Common Issues:
 
 1. **"Empty reply from server"** - Container is still initializing, wait longer
-2. **Port 80 already in use** - Stop other services using port 80
+2. **Port already in use** - Change `DISCOURSE_HTTP_PORT` in `.env` file
 3. **Out of memory** - Reduce UNICORN_WORKERS in .env file
 
 ## After Successful Startup
 
-1. Open http://localhost in your browser
+1. Open http://localhost:8080 (or your configured port) in your browser
 2. Complete the setup wizard
 3. Create your admin account
 4. Configure your forum settings
@@ -78,6 +102,8 @@ nano .env
 Minimum required changes:
 - `DISCOURSE_HOSTNAME` - Your domain or `localhost`
 - `DISCOURSE_DEVELOPER_EMAILS` - Your email
+- `DISCOURSE_HTTP_PORT` - HTTP port (default: 8080)
+- `DISCOURSE_HTTPS_PORT` - HTTPS port (default: 8443)
 - SMTP settings (for email functionality)
 
 ## Need Help?
