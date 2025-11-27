@@ -1,0 +1,93 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg15
+    container_name: discourse_postgres
+    environment:
+      POSTGRES_USER: discourse
+      POSTGRES_PASSWORD: discourse_password
+      POSTGRES_DB: discourse
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./shared/postgres_backup:/shared/postgres_backup
+    networks:
+      - discourse_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U discourse"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: discourse_redis
+    command: redis-server --appendonly yes --protected-mode no
+    volumes:
+      - redis_data:/data
+    networks:
+      - discourse_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  discourse:
+    image: discourse/base:2.0.20251003-1437
+    container_name: discourse_app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      LANG: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
+      LANGUAGE: en_US.UTF-8
+      RAILS_ENV: production
+      DISCOURSE_HOSTNAME: ${DISCOURSE_HOSTNAME:-localhost}
+      DISCOURSE_DEVELOPER_EMAILS: ${DISCOURSE_DEVELOPER_EMAILS:-admin@example.com}
+      DISCOURSE_DB_HOST: postgres
+      DISCOURSE_DB_PORT: 5432
+      DISCOURSE_DB_NAME: discourse
+      DISCOURSE_DB_USERNAME: discourse
+      DISCOURSE_DB_PASSWORD: discourse_password
+      DISCOURSE_REDIS_HOST: redis
+      DISCOURSE_REDIS_PORT: 6379
+      DISCOURSE_SMTP_ADDRESS: ${DISCOURSE_SMTP_ADDRESS:-smtp.example.com}
+      DISCOURSE_SMTP_PORT: ${DISCOURSE_SMTP_PORT:-587}
+      DISCOURSE_SMTP_USER_NAME: ${DISCOURSE_SMTP_USER_NAME:-user@example.com}
+      DISCOURSE_SMTP_PASSWORD: ${DISCOURSE_SMTP_PASSWORD:-password}
+      UNICORN_WORKERS: ${UNICORN_WORKERS:-3}
+      UNICORN_SIDEKIQS: 1
+      RUBY_GC_HEAP_GROWTH_MAX_SLOTS: 40000
+      RUBY_GC_HEAP_INIT_SLOTS: 400000
+      RUBY_GC_HEAP_OLDOBJECT_LIMIT_FACTOR: 1.5
+    volumes:
+      - discourse_shared:/shared
+      - discourse_logs:/var/log
+      - ./discourse-init.sh:/discourse-init.sh:ro
+    networks:
+      - discourse_network
+    restart: unless-stopped
+    entrypoint: ["/bin/bash", "/discourse-init.sh"]
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+  discourse_shared:
+    driver: local
+  discourse_logs:
+    driver: local
+
+networks:
+  discourse_network:
+    driver: bridge
